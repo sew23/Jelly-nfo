@@ -25,7 +25,7 @@ async function listDownload(){const btn=$('ldl'),io=$('lio').checked,sz=$('lsz')
     if(!io&&!S.om.imdb)notes.push('no IMDb rating');
     if(want.length){const im=await imgs('movie',d);
      await Promise.all(want.map(async k=>{const p=im[k];if(!p){notes.push('no '+k);return}
-      try{const rs=await fetch(`https://image.tmdb.org/t/p/${sz=='o'?'original':W[k]}${p}`);if(!rs.ok)throw 0;f.file(N[k]+p.slice(p.lastIndexOf('.')),await rs.blob())}catch(e){notes.push(k+' failed')}}))}
+      try{f.file(N[k]+p.slice(p.lastIndexOf('.')),await getBlob(`https://image.tmdb.org/t/p/${sz=='o'?'original':W[k]}${p}`))}catch(e){notes.push(k+' failed')}}))}
     rep.push(dir+(notes.length?': '+notes.join(', '):''))
    }catch(e){rep.push(`${x.line}: failed (${e.message||'error'})`)}}
   rep.unshift('Skipped (no match): '+(L.filter(x=>!x.res.length).map(x=>x.line).join('; ')||'none'));

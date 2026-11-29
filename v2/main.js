@@ -10,8 +10,8 @@ async function pick(ty,id){try{$('res').innerHTML=$('cfg').innerHTML='';msg('Loa
  const d=await tm(`/${ty}/${id}`,'&append_to_response=credits,external_ids,'+(ty=='tv'?'content_ratings':'release_dates'));
  S={ty,d,om:await omdb(d.external_ids?.imdb_id)};S.img=await imgs(ty,d);
  if(ty=='movie'){if((Date.now()-new Date(d.release_date))/864e5<45)flags.push('Recent release: ratings are early and volatile.');render()}
- else{$('out').innerHTML='';$('cfg').innerHTML=`<h3>${esc(d.name)}</h3><div class="cf"><label>Season<select id="sn"><option value="all">All seasons (batch)</option>${d.seasons.filter(s=>s.season_number>0).map(s=>`<option value="${s.season_number}">Season ${s.season_number} (${s.episode_count} eps)</option>`).join('')}</select></label><label>From ep<input id="ef" type="number" min="1"></label><label>To ep<input id="et" type="number" min="1"></label><button id="go">Fetch episodes</button></div><label><input id="fu" type="checkbox" style="width:auto;margin-right:6px">Include episodes not yet marked as aired</label><label><input id="er" type="checkbox" style="width:auto;margin-right:6px">Include per-episode IMDb ratings (uses OMDb)</label>`;
-  $('go').onclick=loadSeason}
+ else{$('out').innerHTML='';$('cfg').innerHTML=`<h3>${esc(d.name)}</h3><div class="cf"><label>Season<select id="sn"><option value="all">All seasons (batch)</option>${d.seasons.filter(s=>s.season_number>0).map(s=>`<option value="${s.season_number}">Season ${s.season_number} (${s.episode_count} eps)</option>`).join('')}</select></label><label>From ep<input id="ef" type="number" min="1"></label><label>To ep<input id="et" type="number" min="1"></label><button id="go">Fetch episodes</button></div><label><input id="fu" type="checkbox" style="width:auto;margin-right:6px">Include episodes not yet marked as aired</label><label><input id="er" type="checkbox" style="width:auto;margin-right:6px">Include per-episode IMDb ratings (uses OMDb)</label><div style="display:flex;gap:8px;align-items:center;margin-top:12px"><button id="lt">Latest episodes</button><span class="m">aired in the last</span><input id="lt_d" type="number" min="1" value="7" style="width:64px"><span class="m">days</span></div>`;
+  $('go').onclick=()=>loadSeason();$('lt').onclick=latest}
  }catch(x){msg(x.message)}}
 async function prep(n,l,a,b,force,today,fill,un){
  const s=await tm(`/tv/${S.d.id}/season/${n}`),sel=s.episodes.filter(e=>e.episode_number>=a&&e.episode_number<=b);
@@ -25,10 +25,16 @@ async function prep(n,l,a,b,force,today,fill,un){
  const ok=e=>force||(e.air_date&&e.air_date<=today);
  sel.filter(e=>!ok(e)).forEach(e=>un.push(`S${pad(n)}E${pad(e.episode_number)} ${e.air_date||'no date'}`));
  return{n,season:s,eps:sel.filter(ok)}}
-async function loadSeason(){try{const v=$('sn').value,batch=v=='all',l=await tvm(),today=new Date().toISOString().slice(0,10),force=$('fu').checked,fill=[],un=[],sets=[],
+async function latest(){const today=new Date().toISOString().slice(0,10),
+ s=S.d.seasons.filter(s=>s.season_number>0&&s.episode_count>0&&(!s.air_date||s.air_date<=today)).sort((a,b)=>b.season_number-a.season_number)[0];
+ if(!s){msg('No aired seasons found.');return}
+ $('sn').value=s.season_number;$('ef').value=$('et').value='';loadSeason(Math.max(1,+$('lt_d').value||7))}
+async function loadSeason(days){try{const v=$('sn').value,batch=v=='all',l=await tvm(),today=new Date().toISOString().slice(0,10),force=$('fu').checked,fill=[],un=[],sets=[],
  ns=batch?S.d.seasons.filter(s=>s.season_number>0).map(s=>s.season_number):[+v],a=batch?1:+$('ef').value||1,b=batch?999:+$('et').value||999;
  for(let i=0;i<ns.length;i++){msg(`Loading season ${ns[i]} (${i+1}/${ns.length})…`);const st=await prep(ns[i],l,a,b,force,today,fill,un);if(st.eps.length)sets.push(st)}
- flags=flags.filter(f=>!/^(Not aired|Season is new|Source|TMDB and TVmaze|TVmaze|TMDB was missing|Per-episode)/.test(f));
+ flags=flags.filter(f=>!/^(Not aired|Season is new|Source|TMDB and TVmaze|TVmaze|TMDB was missing|Per-episode|Nothing aired)/.test(f));
+ if(days&&sets[0]){const cut=new Date(Date.now()-days*864e5).toISOString().slice(0,10),e0=sets[0].eps,rec=e0.filter(e=>e.air_date>=cut);
+  sets[0].eps=rec.length?rec:e0.slice(-1);if(!rec.length)flags.push(`Nothing aired in the last ${days} days, showing the most recent episode instead.`)}
  if(fill.length)flags.push('TMDB was missing data, filled from TVmaze: '+fill.join(', ')+'. Check these before saving.');
  if(un.length)flags.push('Not aired yet, excluded: '+un.join(', ')+'. Tick "Include episodes not yet marked as aired" if they have actually aired.');
  if($('er').checked){const all=sets.flatMap(x=>x.eps);flags.push(K().o?`Per-episode IMDb ratings found for ${all.filter(e=>e.imdb).length} of ${all.length} episodes; unrated ones are left out. Scores for new episodes are early.`:'No OMDb key: per-episode ratings omitted.')}
@@ -44,7 +50,7 @@ async function cross(l){try{if(!l)throw 0;const n=s=>(s||'').toLowerCase().repla
  }catch(e){flags.push('TVmaze cross-check unavailable.')}}
 function render(){const{ty,d,om}=S;let h='';
  if(flags.length)h+='<div class="fl"><b>Flags</b><ul>'+flags.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul></div>';
- h+=`<p class="m">${ty=='tv'?'Series-level':'Movie'} ratings from OMDb: IMDb ${om.imdb?om.imdb+' ('+Number(om.votes).toLocaleString()+' votes)':'n/a'}, Rotten Tomatoes critics ${om.rt!=null?om.rt+'%':'n/a'}</p>`;
+ h+=`<p class="m">${ty=='tv'?'Series-level':'Movie'} ratings from OMDb: IMDb ${om.imdb?om.imdb+' ('+Number(om.votes).toLocaleString()+' votes)':'n/a'}, Rotten Tomatoes critics ${om.rt!=null?om.rt+'%':'n/a'}, TMDB ${d.vote_count>0?(+d.vote_average).toFixed(1)+' ('+d.vote_count+' votes)':'n/a'}</p>`;
  if(ty=='movie')h+=`<label>Title<input id="mt0" value="${esc(d.title)}"></label><label>Runtime (min)<input id="mr" value="${d.runtime||''}"></label><label>Tagline<input id="mg" value="${esc(d.tagline)}"></label><label>Plot<textarea id="mp" rows="5">${esc(d.overview)}</textarea></label>`;
  else if(S.batch)h+=`<h3>${S.sets.length} seasons, ${S.sets.reduce((a,x)=>a+x.eps.length,0)} episodes</h3><p class="m">`+S.sets.map(x=>`Season ${x.n}: ${x.eps.length}`).join(' · ')+'</p><p class="m">Batch mode skips per-episode editing and the manual season scores. Use a single season to edit.</p>';
  else h+=`<label>Season plot<textarea id="sp" rows="3">${esc(S.season.overview||d.overview)}</textarea></label><h3>Season ${S.sn} ratings</h3><p class="m">Optional. Type the season scores from rottentomatoes.com; they go in the season file only.</p><div class="g"><input id="mt" placeholder="Tomatometer %"><input id="mc" placeholder="Review count"><input id="pm" placeholder="Popcornmeter %"></div><h3>Episodes</h3>`+

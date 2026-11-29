@@ -9,6 +9,7 @@ Static app for GitHub Pages. No build step.
 - `nfo.js` NFO XML builders
 - `export.js` image downloads, zip, saving
 - `list.js` movie lists (match, review, zip per movie)
+- `rename.js` builds rename.bat / undo.bat from pasted file names
 - `main.js` UI logic
 
 After editing a file, bump its `?v=1` in `index.html` so browsers fetch the new copy.

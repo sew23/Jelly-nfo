@@ -16,7 +16,7 @@ async function download(){const f={},bin={},btn=$('dl');
    if($('i_thumbs')&&$('i_thumbs').checked){const sh=safe(S.d.name);S.sets.forEach(st=>st.eps.forEach(e=>{if(e.still_path)tasks.push({n:`${sh} S${pad(st.n)}E${pad(e.episode_number)}-thumb${ex(e.still_path)}`,u:U(e.still_path,'w780'),l:'thumbnail S'+pad(st.n)+'E'+pad(e.episode_number)})}))}}
   if(io&&!tasks.length){alert('Tick at least one image.');return}
   let done=0;const tick=()=>{btn.textContent=tasks.length?`Downloading images ${done}/${tasks.length}…`:'Working…'};tick();
-  await pool(tasks,4,async t=>{try{const r=await fetch(t.u);if(!r.ok)throw 0;bin[t.n]=await r.blob()}catch(e){fail.push(t.l)}done++;tick()});
+  await pool(tasks,3,async t=>{try{bin[t.n]=await getBlob(t.u)}catch(e){fail.push(t.l)}done++;tick()});
   if(fail.length)alert('Could not download: '+fail.join(', ')+'. Your browser may block image downloads. The rest is included.');
   if(S.ty=='movie'&&!io&&!Object.keys(bin).length)return save('movie.nfo',f['movie.nfo']);
   const z=new JSZip();for(const k in f)z.file(k,f[k]);for(const k in bin)z.file(k,bin[k]);
