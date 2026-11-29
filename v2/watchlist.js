@@ -1,41 +1,23 @@
-// Watchlist: save shows, see which have new aired episodes (TVmaze, no key). Data stays in this browser (localStorage "wl").
-const WL=()=>{try{return JSON.parse(localStorage.wl||'[]')}catch(e){return[]}};
-const wlSave=l=>{try{localStorage.wl=JSON.stringify(l)}catch(e){alert('Could not save the watchlist in this browser.')}};
-const epKey=e=>e.season*1000+e.number,epLbl=e=>`S${pad(e.season)}E${pad(e.number)}`;
-const wlToday=()=>new Date().toISOString().slice(0,10);
-async function wlAired(vid){const r=await fetch(`https://api.tvmaze.com/shows/${vid}/episodes`);if(!r.ok)throw new Error('TVmaze '+r.status);
- const t=wlToday();return(await r.json()).filter(e=>e.number!=null&&e.airdate&&e.airdate<=t).sort((a,b)=>epKey(a)-epKey(b))}
-const wlTop=a=>a.length?epKey(a[a.length-1]):0;
-let wlDone=false;
-function wlInit(){const b=$('wa');if(!b||!S.d)return;const on=WL().some(x=>x.id==S.d.id);
- b.textContent=on?'On watchlist':'Add to watchlist';b.disabled=on;b.onclick=wlAdd}
-async function wlAdd(){const b=$('wa'),d=S.d,l=WL();if(!d||l.some(x=>x.id==d.id))return;
- b.disabled=true;b.textContent='Adding…';
- try{const ex=d.external_ids||{};let sh=null;
-  for(const q of[ex.imdb_id&&'imdb='+ex.imdb_id,ex.tvdb_id&&'thetvdb='+ex.tvdb_id].filter(Boolean)){
-   const r=await fetch('https://api.tvmaze.com/lookup/shows?'+q);if(r.ok){sh=await r.json();break}}
-  if(!sh)throw new Error('Show not found on TVmaze.');
-  const top=wlTop(await wlAired(sh.id));
-  l.push({id:d.id,name:d.name,year:(d.first_air_date||'').slice(0,4),vid:sh.id,seen:top,top,n:0,nw:[]});
-  wlSave(l);wlRender();wlInit()
- }catch(e){alert('Could not add: '+e.message);b.disabled=false;b.textContent='Add to watchlist'}}
-function wlRender(){const l=WL(),tot=l.reduce((a,x)=>a+(x.n||0),0);
- $('wd').querySelector('summary').textContent='Watchlist (new episodes)'+(tot?` · ${tot} new`:'');
- $('wr').innerHTML=l.length?l.map((x,i)=>`<div class="ep"><b>${esc(x.name)}</b> <span class="m">${esc(x.year)}</span>`+
-  (x.err?' <span class="m">(check failed)</span>':x.n?` <b style="color:var(--ac)">${x.n} new</b><div class="m">${esc((x.nw||[]).join(', '))}${x.n>(x.nw||[]).length?' …':''}</div>`:' <span class="m">up to date</span>')+
-  `<div class="h" style="margin-top:6px"><button data-a="open" data-i="${i}">Open</button><button data-a="seen" data-i="${i}">Mark seen</button><button data-a="del" data-i="${i}">Remove</button></div></div>`).join(''):'<p class="m">No shows yet. Search a TV show and tap "Add to watchlist".</p>'}
-async function wlCheck(){const l=WL(),b=$('wc');if(!l.length)return;b.disabled=true;
- try{for(let i=0;i<l.length;i++){b.textContent=`Checking ${i+1}/${l.length}…`;
-   try{const a=await wlAired(l[i].vid),nw=a.filter(e=>epKey(e)>l[i].seen);
-    l[i].top=wlTop(a);l[i].n=nw.length;l[i].nw=nw.slice(-3).map(epLbl);l[i].err=0}catch(e){l[i].err=1}}
-  const cur=WL();l.forEach(x=>{const c=cur.find(y=>y.id==x.id);if(c)Object.assign(c,{top:x.top,n:x.n,nw:x.nw,err:x.err})});
-  wlSave(cur);wlDone=true;wlRender()
- }finally{b.disabled=false;b.textContent='Check for new episodes'}}
-$('wc').onclick=wlCheck;
-$('wd').ontoggle=()=>{if($('wd').open&&!wlDone&&WL().length)wlCheck()};
-$('wr').onclick=e=>{const t=e.target,a=t.dataset.a;if(!a)return;const l=WL(),x=l[+t.dataset.i];if(!x)return;
- if(a=='open'){$('wd').open=false;$('ty').value='tv';window.scrollTo(0,0);pick('tv',x.id);return}
- if(a=='seen'){x.seen=x.top||x.seen;x.n=0;x.nw=[]}
- if(a=='del')l.splice(+t.dataset.i,1);
- wlSave(l);wlRender();wlInit()};
+// Watchlist: saved TV shows as a poster grid. Tap a poster to open the show. Stored in this browser only (localStorage "wl").
+let W=[];try{W=JSON.parse(localStorage.wl||'[]')}catch(e){}
+const wSave=()=>{try{localStorage.wl=JSON.stringify(W)}catch(e){}};
+const lastAir=d=>d.last_episode_to_air?.air_date||'';
+function wlInit(){const d=S.d,h=$('cfg').querySelector('h3');if(!h||S.ty!='tv')return;
+ h.insertAdjacentHTML('afterend','<button id="wa" style="margin-top:6px"></button>');
+ const b=$('wa'),upd=()=>{b.textContent=W.some(x=>x.id==d.id)?'Remove from watchlist':'Add to watchlist'};upd();
+ b.onclick=()=>{const i=W.findIndex(x=>x.id==d.id);
+  if(i>=0)W.splice(i,1);else W.push({id:d.id,name:d.name,poster:d.poster_path,last:lastAir(d),latest:lastAir(d),nw:false});
+  wSave();upd();wlRender()}}
+function wlRender(){
+ $('wg').innerHTML=W.length?W.map((x,i)=>`<div class="wi"><button class="wp" data-w="${i}" aria-label="Open ${esc(x.name)}">${x.poster?`<img loading="lazy" src="https://image.tmdb.org/t/p/w185${x.poster}" alt="">`:`<span>${esc(x.name)}</span>`}${x.nw?'<b class="wb">New</b>':''}</button><button class="wx" data-x="${i}" aria-label="Remove ${esc(x.name)}">×</button><small>${esc(x.name)}</small></div>`).join(''):'<p class="m">Nothing saved yet. Open a TV show and tap "Add to watchlist".</p>';
+ $('wc').disabled=!W.length}
+$('wg').onclick=async e=>{const x=e.target.closest('[data-x]'),o=e.target.closest('[data-w]');
+ if(x){W.splice(+x.dataset.x,1);wSave();wlRender();return}
+ if(o){const s=W[+o.dataset.w];s.last=s.latest;s.nw=false;wSave();wlRender();$('wd').open=false;scrollTo({top:0,behavior:'smooth'});await pick('tv',s.id)}};
+$('wc').onclick=async()=>{const b=$('wc');b.disabled=true;let n=0,f=0;
+ try{for(let i=0;i<W.length;i++){b.textContent=`Checking ${i+1}/${W.length}…`;
+   try{const d=await tm('/tv/'+W[i].id),l=lastAir(d);W[i].latest=l;W[i].poster=d.poster_path||W[i].poster;if(l>W[i].last){W[i].nw=true;n++}}catch(e){f++}}
+  wSave();wlRender();
+  $('wm').textContent=[n?n+' with new episodes.':'No new episodes.',f?f+' could not be checked (is the TMDB key saved?).':''].join(' ')
+ }finally{b.disabled=!W.length;b.textContent='Check for new episodes'}};
 wlRender();
