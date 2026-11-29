@@ -15,15 +15,17 @@ b.dataset.m=(b.dataset.m?b.dataset.m+', ':'')+t.src.split('/').pop().split('?')[
 <input id="q" placeholder="Search a title" required><button>Search</button></form>
 <details id="ld"><summary>Movie list (many movies at once)</summary><div><textarea id="ml" rows="6" placeholder="One movie per line, e.g. Mayday 2021"></textarea><button id="lm">Match titles</button></div><div id="lr"></div></details>
 <details id="rd"><summary>Rename videos (make a .bat script)</summary><div><input id="rs" placeholder="Show name, e.g. Ted Lasso"><textarea id="rl" rows="6" placeholder="Paste file names, one per line (output of dir /b)"></textarea><button id="rp">Preview renames</button></div><div id="rr"></div></details>
+<details id="wd"><summary>Watchlist (new episodes)</summary><div><button id="wc">Check for new episodes</button></div><div id="wr"></div></details>
 <div id="res"></div><div id="cfg"></div><div id="out"></div>
 <p class="m" style="font-size:12px">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="utils.js?v=2"></script>
 <script src="api.js?v=1"></script>
-<script src="nfo.js?v=3"></script>
+<script src="nfo.js?v=4"></script>
 <script src="export.js?v=3"></script>
 <script src="list.js?v=2"></script>
 <script src="rename.js?v=1"></script>
-<script src="main.js?v=4"></script>
+<script src="watchlist.js?v=1"></script>
+<script src="main.js?v=5"></script>
 </body></html>
