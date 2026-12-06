@@ -27,4 +27,14 @@ async function check(){const b=$('wc'),l=WL();if(!l.length)return;
   wlSave(cur);draw();const n=cur.filter(isNew).length;
   $('wm').textContent=[n?n+' with new episodes.':'No new episodes.',f?f+' could not be checked.':''].join(' ')
  }finally{b.disabled=!WL().length;b.textContent='Check now'}}
+$('bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'nfo-maker',v:1,wl:WL(),dn:DN()},null,1)],{type:'application/json'}));a.download='nfo-maker-watchlist.json';a.click()};
+$('rb').onclick=()=>$('rf').click();
+$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!j||j.app!='nfo-maker'||!Array.isArray(j.wl))throw 0;
+  const cur=WL(),ids=new Set(cur.map(x=>String(x.id)));let add=0;const num=v=>Number.isFinite(v)?v:null;
+  j.wl.forEach(x=>{if(!x||!Number.isFinite(+x.id)||typeof x.name!='string'||ids.has(String(x.id)))return;
+   cur.push({id:+x.id,name:x.name,poster:typeof x.poster=='string'&&/^\/[\w.-]+$/.test(x.poster)?x.poster:null,year:String(x.year||'').slice(0,4),rating:String(x.rating||'').slice(0,4),vid:+x.vid||null,seen:num(x.seen),top:num(x.top),n:+x.n||0});add++});
+  wlSave(cur);(Array.isArray(j.dn)?j.dn:[]).filter(Number.isFinite).forEach(dnMark);
+  draw();$('wm').textContent=`Restored ${add} show${add==1?'':'s'}.`;check()
+ }catch(err){alert('That is not an NFO Maker watchlist backup.')}};
 $('wc').onclick=check;draw();check();

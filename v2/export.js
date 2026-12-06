@@ -1,6 +1,4 @@
 // Image downloads, zip creation and file saving.
-const DN=()=>{try{return JSON.parse(localStorage.dn||'[]')}catch(e){return[]}};
-const dnMark=id=>{try{const l=DN();if(!l.includes(id)){l.push(id);localStorage.dn=JSON.stringify(l)}}catch(e){}};
 function save(n,c){const a=document.createElement('a');a.href=URL.createObjectURL(c instanceof Blob?c:new Blob([c],{type:'text/xml'}));a.download=n;a.click()}
 async function pool(t,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<t.length)await fn(t[i++])}))}
 async function download(){const f={},bin={},btn=$('dl');

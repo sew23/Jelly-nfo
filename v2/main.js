@@ -29,9 +29,9 @@ async function latest(){const today=new Date().toISOString().slice(0,10),
  s=S.d.seasons.filter(s=>s.season_number>0&&s.episode_count>0&&(!s.air_date||s.air_date<=today)).sort((a,b)=>b.season_number-a.season_number)[0];
  if(!s){msg('No aired seasons found.');return}
  $('sn').value=s.season_number;$('ef').value=$('et').value='';loadSeason(Math.max(1,+$('lt_d').value||7))}
-async function loadSeason(days){try{const v=$('sn').value,batch=v=='all',l=await tvm(),today=new Date().toISOString().slice(0,10),force=$('fu').checked,fill=[],un=[],sets=[],
- ns=batch?S.d.seasons.filter(s=>s.season_number>0).map(s=>s.season_number):[+v],a=batch?1:+$('ef').value||1,b=batch?999:+$('et').value||999;
- for(let i=0;i<ns.length;i++){msg(`Loading season ${ns[i]} (${i+1}/${ns.length})…`);const st=await prep(ns[i],l,a,b,force,today,fill,un);if(st.eps.length)sets.push(st)}
+async function loadSeason(days,after){try{const v=$('sn').value,batch=v=='all',l=await tvm(),today=new Date().toISOString().slice(0,10),force=$('fu').checked,fill=[],un=[],sets=[],
+ ns=(batch?S.d.seasons.filter(s=>s.season_number>0).map(s=>s.season_number):[+v]).filter(n=>after==null||n>=Math.floor(after/1000)),a=batch?1:+$('ef').value||1,b=batch?999:+$('et').value||999;
+ for(let i=0;i<ns.length;i++){msg(`Loading season ${ns[i]} (${i+1}/${ns.length})…`);const st=await prep(ns[i],l,a,b,force,today,fill,un);if(after!=null)st.eps=st.eps.filter(e=>st.n*1000+e.episode_number>after);if(st.eps.length)sets.push(st)}
  flags=flags.filter(f=>!/^(Not aired|Season is new|Source|TMDB and TVmaze|TVmaze|TMDB was missing|Per-episode|Nothing aired)/.test(f));
  if(days&&sets[0]){const cut=new Date(Date.now()-days*864e5).toISOString().slice(0,10),e0=sets[0].eps,rec=e0.filter(e=>e.air_date>=cut);
   sets[0].eps=rec.length?rec:e0.slice(-1);if(!rec.length)flags.push(`Nothing aired in the last ${days} days, showing the most recent episode instead.`)}
@@ -39,8 +39,8 @@ async function loadSeason(days){try{const v=$('sn').value,batch=v=='all',l=await
  if(un.length)flags.push('Not aired yet, excluded: '+un.join(', ')+'. Tick "Include episodes not yet marked as aired" if they have actually aired.');
  if($('er').checked){const all=sets.flatMap(x=>x.eps);flags.push(K().o?`Per-episode IMDb ratings found for ${all.filter(e=>e.imdb).length} of ${all.length} episodes; unrated ones are left out. Scores for new episodes are early.`:'No OMDb key: per-episode ratings omitted.')}
  const last=sets.at(-1)?.eps.filter(e=>e.air_date).at(-1)?.air_date;if(last&&(Date.now()-new Date(last))/864e5<45)flags.push('Season is new or ongoing: ratings are early and volatile.');
- S.sets=sets;S.batch=batch;S.whole=batch||(!days&&!$('ef').value&&!$('et').value);S.sn=ns[0];S.season=sets[0]?.season||{};S.eps=sets[0]?.eps||[];
- if(!batch)await cross(l);render();
+ const bt=batch&&!(after!=null&&sets.length==1);S.sets=sets;S.batch=bt;S.whole=after!=null?sets.some(st=>st.eps[0]&&st.eps[0].episode_number==1):(batch||(!days&&!$('ef').value&&!$('et').value));S.sn=sets[0]?sets[0].n:ns[0];S.season=sets[0]?.season||{};S.eps=sets[0]?.eps||[];
+ if(!bt)await cross(l);render();
  }catch(x){msg(x.message)}}
 async function cross(l){try{if(!l)throw 0;const n=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),df=[];
  S.eps.forEach(e=>{const m=l.find(x=>x.season==S.sn&&x.number==e.episode_number),k='E'+pad(e.episode_number);
@@ -66,7 +66,6 @@ async function openShow(id,from){await pick('tv',id);if(!$('sn'))return;
  const s=+from||0,today=new Date().toISOString().slice(0,10),
   c=S.d.seasons.filter(x=>x.season_number>0&&x.episode_count>0&&(!x.air_date||x.air_date<=today)).sort((a,b)=>b.season_number-a.season_number)[0];
  if(!c){$('lt').click();return}
- $('sn').value=c.season_number;$('et').value='';
- $('ef').value=Math.floor(s/1000)==c.season_number?(s%1000)+1:'';
- loadSeason()}
+ if(Math.floor(s/1000)==c.season_number){$('sn').value=c.season_number;$('et').value='';$('ef').value=(s%1000)+1;loadSeason()}
+ else{$('sn').value='all';$('ef').value=$('et').value='';loadSeason(undefined,s)}}
 {const u=new URLSearchParams(location.search),id=u.get('show');if(id){history.replaceState(null,'',location.pathname);openShow(id,u.get('from'))}}
