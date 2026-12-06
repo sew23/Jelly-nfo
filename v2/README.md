@@ -10,7 +10,8 @@ Static app for GitHub Pages. No build step.
 - `export.js` image downloads, zip, saving
 - `list.js` movie lists (match, review, zip per movie)
 - `rename.js` builds rename.bat / undo.bat from pasted file names
-- `watchlist.js` saved TV shows as a poster grid with New badges (TMDB last aired date, stored in localStorage as `wl`)
+- `watchlist.js` watchlist storage and "Add to watchlist" button (shared by both pages, localStorage `wl`)
+- `watchlist.html` + `wlist.js` watchlist page: poster grid, checks TMDB and TVmaze for new episodes
 - `main.js` UI logic
 
 After editing a file, bump its `?v=1` in `index.html` so browsers fetch the new copy.

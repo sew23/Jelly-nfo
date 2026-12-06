@@ -1,10 +1,12 @@
 // Image downloads, zip creation and file saving.
+const DN=()=>{try{return JSON.parse(localStorage.dn||'[]')}catch(e){return[]}};
+const dnMark=id=>{try{const l=DN();if(!l.includes(id)){l.push(id);localStorage.dn=JSON.stringify(l)}}catch(e){}};
 function save(n,c){const a=document.createElement('a');a.href=URL.createObjectURL(c instanceof Blob?c:new Blob([c],{type:'text/xml'}));a.download=n;a.click()}
 async function pool(t,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<t.length)await fn(t[i++])}))}
 async function download(){const f={},bin={},btn=$('dl');
  const io=$('io')&&$('io').checked;
  if(io){}else if(S.ty=='movie')f['movie.nfo']=movieNfo();
- else{f['tvshow.nfo']=tvNfo();const sh=safe(S.d.name);S.sets.forEach(st=>{f[`season${pad(st.n)}.nfo`]=seasonNfo(st);st.eps.forEach((e,i)=>f[`${sh} S${pad(st.n)}E${pad(e.episode_number)}.nfo`]=epNfo(e,i,st.n))})}
+ else{const inc=$('ish')&&$('ish').checked;if(inc)f['tvshow.nfo']=tvNfo();const sh=safe(S.d.name);S.sets.forEach(st=>{if(inc)f[`season${pad(st.n)}.nfo`]=seasonNfo(st);st.eps.forEach((e,i)=>f[`${sh} S${pad(st.n)}E${pad(e.episode_number)}.nfo`]=epNfo(e,i,st.n))})}
  const bad=Object.keys(f).filter(k=>new DOMParser().parseFromString(f[k],'text/xml').querySelector('parsererror'));
  if(bad.length){alert('Invalid XML in: '+bad.join(', '));return}
  btn.disabled=true;
@@ -18,7 +20,10 @@ async function download(){const f={},bin={},btn=$('dl');
   let done=0;const tick=()=>{btn.textContent=tasks.length?`Downloading images ${done}/${tasks.length}…`:'Working…'};tick();
   await pool(tasks,3,async t=>{try{bin[t.n]=await getBlob(t.u)}catch(e){fail.push(t.l)}done++;tick()});
   if(fail.length)alert('Could not download: '+fail.join(', ')+'. Your browser may block image downloads. The rest is included.');
-  if(S.ty=='movie'&&!io&&!Object.keys(bin).length)return save('movie.nfo',f['movie.nfo']);
+  const names=[...Object.keys(f),...Object.keys(bin)];if(!names.length){alert('Nothing to download.');return}
+  if(f['tvshow.nfo'])dnMark(S.d.id);
+  if(S.ty=='tv'&&!io)wlSeen(S.d.id,Math.max(0,...S.sets.flatMap(st=>st.eps.map(e=>st.n*1000+e.episode_number))));
+  if(names.length==1){const n=names[0];return save(n,n in f?f[n]:bin[n])}
   const z=new JSZip();for(const k in f)z.file(k,f[k]);for(const k in bin)z.file(k,bin[k]);
   const b=await z.generateAsync({type:'blob'},m=>{btn.textContent='Zipping '+Math.round(m.percent)+'%'});
   save((S.ty=='movie'?`${safe(S.d.title)} NFO.zip`:S.batch?`${safe(S.d.name)} NFO.zip`:`${safe(S.d.name)} S${pad(S.sn)} NFO.zip`).replace(' NFO',io?' images':' NFO'),b)

@@ -39,7 +39,7 @@ async function loadSeason(days){try{const v=$('sn').value,batch=v=='all',l=await
  if(un.length)flags.push('Not aired yet, excluded: '+un.join(', ')+'. Tick "Include episodes not yet marked as aired" if they have actually aired.');
  if($('er').checked){const all=sets.flatMap(x=>x.eps);flags.push(K().o?`Per-episode IMDb ratings found for ${all.filter(e=>e.imdb).length} of ${all.length} episodes; unrated ones are left out. Scores for new episodes are early.`:'No OMDb key: per-episode ratings omitted.')}
  const last=sets.at(-1)?.eps.filter(e=>e.air_date).at(-1)?.air_date;if(last&&(Date.now()-new Date(last))/864e5<45)flags.push('Season is new or ongoing: ratings are early and volatile.');
- S.sets=sets;S.batch=batch;S.sn=ns[0];S.season=sets[0]?.season||{};S.eps=sets[0]?.eps||[];
+ S.sets=sets;S.batch=batch;S.whole=batch||(!days&&!$('ef').value&&!$('et').value);S.sn=ns[0];S.season=sets[0]?.season||{};S.eps=sets[0]?.eps||[];
  if(!batch)await cross(l);render();
  }catch(x){msg(x.message)}}
 async function cross(l){try{if(!l)throw 0;const n=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),df=[];
@@ -56,6 +56,17 @@ function render(){const{ty,d,om}=S;let h='';
  else h+=`<label>Season plot<textarea id="sp" rows="3">${esc(S.season.overview||d.overview)}</textarea></label><h3>Season ${S.sn} ratings</h3><p class="m">Optional. Type the season scores from rottentomatoes.com; they go in the season file only.</p><div class="g"><input id="mt" placeholder="Tomatometer %"><input id="mc" placeholder="Review count"><input id="pm" placeholder="Popcornmeter %"></div><h3>Episodes</h3>`+
   S.eps.map((e,i)=>`<div class="ep"><div class="h"><input data-i="${i}" data-f="name" value="${esc(e.name)}" aria-label="Title E${e.episode_number}"><input data-i="${i}" data-f="rt" value="${e.runtime||''}" placeholder="min" aria-label="Runtime"></div><textarea data-i="${i}" data-f="ov" rows="3" aria-label="Plot">${esc(e.overview)}</textarea></div>`).join('')||'<p class="m">No aired episodes in that range.</p>';
  if(ty=='movie'||S.sets.length){const I=S.img,sp=ty=='tv'?S.sets.filter(x=>x.season.poster_path):[],tn=ty=='tv'?S.sets.flatMap(x=>x.eps.filter(e=>e.still_path)):[],te=ty=='tv'?S.sets.reduce((a,x)=>a+x.eps.length,0):0;
+  if(ty=='tv'){const on=S.whole||!DN().includes(d.id);h+=`<label><input type="checkbox" id="ish" style="width:auto;margin-right:6px"${on?' checked':''}>Include tvshow.nfo and season NFOs${on?(S.whole?' (whole season)':' (first download of this show)'):''}</label>`}
   h+='<h3>Images</h3><div class="im">'+[['poster','Poster'],['backdrop','Backdrop'],['logo','Logo']].map(([k,t])=>I[k]?`<label><input type="checkbox" id="i_${k}" style="width:auto"> ${t}<img src="https://image.tmdb.org/t/p/w185${I[k]}" alt="${t}"></label>`:`<label class="m">${t}: not available</label>`).join('')+(ty=='tv'?(sp.length?`<label><input type="checkbox" id="i_season" style="width:auto"> ${S.batch?'Season posters ('+sp.length+')':'Season '+S.sn+' poster'}<img src="https://image.tmdb.org/t/p/w185${sp[0].season.poster_path}" alt="Season poster"></label>`:'<label class="m">Season poster: not available</label>')+(tn.length?`<label><input type="checkbox" id="i_thumbs" style="width:auto"> Episode thumbnails (${tn.length} of ${te})</label>`:'<label class="m">Episode thumbnails: not available</label>'):'')+'</div><label>Image size<select id="isz"><option value="m">Medium (faster, smaller files)</option><option value="o">Original (largest, slower)</option></select></label>';
   h+='<label><input type="checkbox" id="io" style="width:auto;margin-right:6px">Images only (skip NFO files)</label><button id="dl">Download files</button>'}
  $('out').innerHTML=h;if($('dl'))$('dl').onclick=download}
+
+async function openShow(id,from){await pick('tv',id);if(!$('sn'))return;
+ if(from==null||from===''){$('lt').click();return}
+ const s=+from||0,today=new Date().toISOString().slice(0,10),
+  c=S.d.seasons.filter(x=>x.season_number>0&&x.episode_count>0&&(!x.air_date||x.air_date<=today)).sort((a,b)=>b.season_number-a.season_number)[0];
+ if(!c){$('lt').click();return}
+ $('sn').value=c.season_number;$('et').value='';
+ $('ef').value=Math.floor(s/1000)==c.season_number?(s%1000)+1:'';
+ loadSeason()}
+{const u=new URLSearchParams(location.search),id=u.get('show');if(id){history.replaceState(null,'',location.pathname);openShow(id,u.get('from'))}}
