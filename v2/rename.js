@@ -4,15 +4,15 @@ const SKIP=/\.(txt|nfo|jpe?g|png|gif|webp|xml|bat|zip|rar|7z|db|ini|url|exe|sfv|
 const parseEp=(n,noext)=>{const b=noext?n:n.replace(/\.[^.]+$/,'');
  if(/[Ee]\d{1,3}[\s._-]*[Ee]\d{1,3}/.test(b))return null;
  const m=b.match(/[Ss](\d{1,2})[\s._-]*[Ee](\d{1,3})/)||b.match(/(?<!\d)(\d{1,2})x(\d{2,3})(?!\d)/)||b.match(/season[\s._-]*(\d+)[\s._-]*episode[\s._-]*(\d+)/i);
- return m?[+m[1],+m[2]]:null};
+ if(m)return[+m[1],+m[2]];const q=b.match(/^(?:e(?:p(?:isode)?)?[\s._-]*)?(\d{1,3})(?=[\s._-]|$)/i);return q?['',+q[1]]:null};
 const extOf=n=>(n.match(/((?:\.[A-Za-z]{2,3})?\.(?:srt|ass|ssa|sub|idx|vtt))$/i)||n.match(/(\.[^.]+)$/))[1];
 let R=[];
 $('rd').ontoggle=()=>{if($('rd').open&&!$('rs').value&&S.d&&S.d.name)$('rs').value=safe(S.d.name)};
 $('rp').onclick=()=>{if(!$('rs').value.trim()){alert('Enter the show name first.');return}
- const rx=$('rx').value.trim().replace(/^\./,''),all=$('rl').value.split('\n').map(x=>x.trim().replace(/[,;]+$/,'').replace(/^["']+|["']+$/g,'').trim()).filter(Boolean),lines=all.filter(x=>!SKIP.test(x)),
+ const sd=$('rsn').value.replace(/\D/g,''),rx=$('rx').value.trim().replace(/^\./,''),all=$('rl').value.split('\n').map(x=>x.trim().replace(/[,;]+$/,'').replace(/^["']+|["']+$/g,'').trim()).filter(Boolean),lines=all.filter(x=>!SKIP.test(x)),
   noExt=!rx&&lines.some(o=>!VID.test(o));
- R=lines.map(o=>{const v=VID.test(o),p=parseEp(o,!v)||['',''],x=v?extOf(o):(rx?'.'+rx:'');return{o:v?o:o+x,s:p[0],e:p[1],x}});
- $('rr').innerHTML=R.length?`<p class="m" id="rc"></p><p class="m">${all.length-lines.length?(all.length-lines.length)+' other lines ignored. ':''}${noExt?'Some names have no extension. If they are videos, type the extension (like mkv) in the box and tap Preview again. ':''}Fix any row marked "Set season and episode". Nothing is renamed until you run the .bat on your PC.</p>`+
+ R=lines.map(o=>{const v=VID.test(o),p=parseEp(o,!v)||['',''],x=v?extOf(o):(rx?'.'+rx:'');return{o:v?o:o+x,s:p[0]===''?sd:p[0],e:p[1],x}});
+ $('rr').innerHTML=R.length?`<p class="m" id="rc"></p><p class="m">${all.length-lines.length?(all.length-lines.length)+' other lines ignored. ':''}${noExt?'Some names have no extension. If they are videos, type the extension (like mkv) in the box and tap Preview again. ':''}${!sd&&R.some(r=>r.s===''&&r.e!=='')?'Some names only have an episode number. Type the season in the season box and tap Preview again. ':''}Fix any row marked "Set season and episode". Nothing is renamed until you run the .bat on your PC.</p>`+
   R.map((r,i)=>`<div class="ep"><small class="m">${esc(r.o)}</small><div class="h" style="margin-top:4px"><input data-r="${i}" data-k="s" value="${r.s}" placeholder="S" inputmode="numeric" style="width:64px"><input data-r="${i}" data-k="e" value="${r.e}" placeholder="E" inputmode="numeric" style="width:64px"><span id="rn${i}" style="align-self:center"></span></div></div>`).join('')+
   '<button id="rb" style="margin-top:14px;width:100%;padding:12px">Download rename scripts (zip)</button>':'<p class="m">No video or subtitle file names found.</p>';
  if(R.length){rUpd();$('rb').onclick=rBat}};
